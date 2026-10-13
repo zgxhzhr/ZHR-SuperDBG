@@ -2,9 +2,11 @@ package io.github.zgxhzhr.superdbg.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.zgxhzhr.superdbg.entity.EntityEditorData;
+import io.github.zgxhzhr.superdbg.entity.StellarWitchCharmSupport;
 import io.github.zgxhzhr.superdbg.loot.LootConfig;
 import io.github.zgxhzhr.superdbg.loot.LootMath;
 import io.github.zgxhzhr.superdbg.menu.EntityEditorMenu;
+import io.github.zgxhzhr.superdbg.network.GiveStellarWitchCharmPacket;
 import io.github.zgxhzhr.superdbg.network.NetworkHandler;
 import io.github.zgxhzhr.superdbg.network.SubmitEntityEditorPacket;
 import net.minecraft.client.gui.Font;
@@ -196,6 +198,8 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
     private Checkbox removalGuardBox;
     /** 伪创造模式开关（仅玩家目标构建；即时发送，不走主提交） */
     private Checkbox pseudoCreativeBox;
+    /** 获取星之魔女魂符按钮（仅星之魔女目标构建；即时发送，不走主提交） */
+    private Button stellarCharmButton;
     private Button confirmButton;
     private Button cancelButton;
     /** 跳转 gamerule 编辑器按钮（仅 creative+OP 可见） */
@@ -690,6 +694,20 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
             addRenderableWidget(pseudoCreativeBox);
         }
 
+        // 星之魔女（万法皆通 touhou_little_maid_spell）目标：杂项页提供「获取星之魔女魂符」按钮。
+        // 判定按实体注册名，服务端另有二次校验；未安装万法皆通时该实体不存在，按钮自然不出现。
+        net.minecraft.world.entity.Entity stellarWitchTarget =
+                minecraft.level == null ? null : minecraft.level.getEntity(menu.getEntityId());
+        if (StellarWitchCharmSupport.isStellarWitch(stellarWitchTarget)) {
+            stellarCharmButton = Button.builder(Component.literal("获取星之魔女魂符"),
+                            b -> superdbg$sendStellarWitchCharm())
+                    .bounds(leftPos + 12, topPos + CONTENT_TOP + ROW_HEIGHT * 3 + 1, 130, 18)
+                    .build();
+            stellarCharmButton.setTooltip(Tooltip.create(Component.literal(
+                    "获取一枚装着星之魔女女仆的魂符（誓约信物）：已绑定到你的 UUID，拿到即可放出")));
+            addRenderableWidget(stellarCharmButton);
+        }
+
         // 当前生命值（仅属性页显示），整数输入，服务端钳制到 [0, 最大生命]
         healthBox = new EditBox(font, leftPos + 190, topPos + 191, 54, 16,
                 Component.literal("当前生命"));
@@ -919,6 +937,9 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
         }
         if (pseudoCreativeBox != null) {
             pseudoCreativeBox.visible = false;
+        }
+        if (stellarCharmButton != null) {
+            stellarCharmButton.visible = false;
         }
         // 每次展开都重建选项按钮：若复用旧按钮（上次 init 全量重建后已不在控件列表里），
         // 会再次 addRenderableWidget 造成 children 重复注册——每开关一次同一按钮多一份，
@@ -1166,6 +1187,10 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
         if (pseudoCreativeBox != null) {
             pseudoCreativeBox.visible = visible;
         }
+        // 仅星之魔女目标才构建了该按钮，构建了即随杂项页显示
+        if (stellarCharmButton != null) {
+            stellarCharmButton.visible = visible;
+        }
     }
 
     /** 伪创造开关变化即时发送（不进主提交、不关界面） */
@@ -1176,6 +1201,12 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
         NetworkHandler.CHANNEL.sendToServer(
                 new io.github.zgxhzhr.superdbg.network.SetPseudoCreativePacket(
                         menu.getEntityId(), pseudoCreativeBox.selected()));
+    }
+
+    /** 获取星之魔女魂符：即时发送，由服务端反射官方构造后发放（不进主提交、不关界面） */
+    private void superdbg$sendStellarWitchCharm() {
+        NetworkHandler.CHANNEL.sendToServer(
+                new GiveStellarWitchCharmPacket(menu.getEntityId()));
     }
 
     /** 日程模式名 → 中文显示 */

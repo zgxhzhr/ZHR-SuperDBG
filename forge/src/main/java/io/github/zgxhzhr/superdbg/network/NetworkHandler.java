@@ -168,5 +168,12 @@ public final class NetworkHandler {
                 AddPotionEffectPacket::decode,
                 AddPotionEffectPacket::handle
         );
+        CHANNEL.registerMessage(
+                id++,
+                GiveStellarWitchCharmPacket.class,
+                GiveStellarWitchCharmPacket::encode,
+                GiveStellarWitchCharmPacket::decode,
+                GiveStellarWitchCharmPacket::handle
+        );
     }
 }
