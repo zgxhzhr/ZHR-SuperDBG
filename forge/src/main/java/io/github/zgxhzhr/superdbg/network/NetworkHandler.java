@@ -10,8 +10,12 @@ import net.minecraftforge.network.simple.SimpleChannel;
  */
 public final class NetworkHandler {
 
-    /** 协议版本，服务端与客户端不一致时拒绝连接。 */
-    private static final String PROTOCOL_VERSION = "17";
+    /**
+     * 协议版本，服务端与客户端不一致时拒绝连接。
+     * <p>17 → 18：实体编辑器提交包新增「持续追踪详细状态」布尔（debugTrack），
+     * 提交包格式变更，必须同步升版本，避免新旧端静默串包。</p>
+     */
+    private static final String PROTOCOL_VERSION = "18";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Constants.MOD_ID, "main"),

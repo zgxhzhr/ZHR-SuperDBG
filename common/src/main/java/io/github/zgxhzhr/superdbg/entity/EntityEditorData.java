@@ -40,6 +40,7 @@ import java.util.Map;
  * @param foxMaid        「人是狐」（playermaid）玩家专属调试快照；非玩家或未安装人是狐时为 null
  * @param pseudoCreative 目标玩家的伪创造模式是否开启（非玩家恒为 false）；
  *                       仅玩家目标显示对应开关，开关即时发送不随主提交
+ * @param debugTrack     是否开启「持续追踪详细状态」（服务端每 20 刻打一行详细状态日志）
  */
 public record EntityEditorData(int entityId,
                                boolean removable,
@@ -58,7 +59,8 @@ public record EntityEditorData(int entityId,
                                io.github.zgxhzhr.superdbg.gift.GiftPoolConfig giftPool,
                                String renderName,
                                FoxMaidSnapshot foxMaid,
-                               boolean pseudoCreative) {
+                               boolean pseudoCreative,
+                               boolean debugTrack) {
 
     /**
      * 「人是狐」玩家专属调试快照（字段与 playermaid 的 FoxMaidApi 一一对应）。
@@ -151,7 +153,7 @@ public record EntityEditorData(int entityId,
      * <p>
      * 顺序：removable → 当前血量 → 属性列表 → 效果列表 → 词条列表 → 难度等级 → 防移除
      * → Curios 饰品栏列表 → 女仆羁绊快照 → 交易列表 → 本实体掉落覆盖 → 全类型掉落覆盖
-     * → 原版战利品表快照 → 女仆回礼池 → 玩家渲染名 → 人是狐玩家快照 → 伪创造开关。
+     * → 原版战利品表快照 → 女仆回礼池 → 玩家渲染名 → 人是狐玩家快照 → 伪创造开关 → 调试追踪。
      */
     public static void writeSnapshot(FriendlyByteBuf buf,
                                      boolean removable,
@@ -170,7 +172,8 @@ public record EntityEditorData(int entityId,
                                      io.github.zgxhzhr.superdbg.gift.GiftPoolConfig giftPool,
                                      String renderName,
                                      FoxMaidSnapshot foxMaid,
-                                     boolean pseudoCreative) {
+                                     boolean pseudoCreative,
+                                     boolean debugTrack) {
         buf.writeBoolean(removable);
         buf.writeFloat(health);
 
@@ -206,6 +209,7 @@ public record EntityEditorData(int entityId,
         writeNullableUtf(buf, renderName);
         writeFoxMaid(buf, foxMaid);
         buf.writeBoolean(pseudoCreative);
+        buf.writeBoolean(debugTrack);
     }
 
     /**
@@ -395,9 +399,11 @@ public record EntityEditorData(int entityId,
         FoxMaidSnapshot foxMaid = readFoxMaid(buf);
         // 兼容旧快照包：缓冲区已读完则视为伪创造未开启
         boolean pseudoCreative = buf.isReadable() ? buf.readBoolean() : false;
+        // 兼容旧快照包：缓冲区已读完则视为未开启详细追踪
+        boolean debugTrack = buf.isReadable() ? buf.readBoolean() : false;
         return new EntityEditorData(entityId, removable, health, attrs, effects, traits,
                 hostilityLevel, removalGuard, curiosSlots, bond, trades, entityLoot, typeLoot,
-                vanillaLoot, giftPool, renderName, foxMaid, pseudoCreative);
+                vanillaLoot, giftPool, renderName, foxMaid, pseudoCreative, debugTrack);
     }
 
     /**

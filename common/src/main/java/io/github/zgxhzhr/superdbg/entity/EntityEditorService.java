@@ -181,7 +181,7 @@ public final class EntityEditorService {
                              Map<ResourceLocation, Double> attrs,
                              List<EntityEditorData.EffectEntry> effects,
                              boolean remove) {
-        apply(target, attrs, effects, remove, -1.0F, false);
+        apply(target, attrs, effects, remove, -1.0F, false, false);
     }
 
     /**
@@ -192,19 +192,24 @@ public final class EntityEditorService {
      * @param remove     移除实体：玩家走死亡流程，其他实体直接移除
      * @param health       目标当前血量；负数表示不修改当前血量
      * @param removalGuard 是否开启移除守卫（指令/其他模组清除失效，正常伤害仍可杀死）
+     * @param debugTrack   是否开启持续追踪详细状态（服务端每 20 刻打一行详细日志）
      */
     public static void apply(LivingEntity target,
                              Map<ResourceLocation, Double> attrs,
                              List<EntityEditorData.EffectEntry> effects,
                              boolean remove,
                              float health,
-                             boolean removalGuard) {
+                             boolean removalGuard,
+                             boolean debugTrack) {
         if (target == null || !target.isAlive()) {
             return;
         }
 
         // ---- 移除守卫 ----
         RemovalGuard.set(target, removalGuard);
+
+        // ---- 持续追踪详细状态（target 必为 LivingEntity；引擎内部对 null 自带保护）----
+        EntityDebugTracker.setTracked(target, debugTrack);
 
         // ---- 属性 ----
         for (Map.Entry<ResourceLocation, Double> e : attrs.entrySet()) {

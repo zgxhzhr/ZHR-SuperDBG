@@ -516,19 +516,19 @@ public class SuperDebuggerGameTests {
         Zombie zombie = new Zombie(helper.getLevel());
 
         // 上限 100，写入 50
-        EntityEditorService.apply(zombie, Map.of(MAX_HEALTH_ID, 100.0D), List.of(), false, 50.0F, false);
+        EntityEditorService.apply(zombie, Map.of(MAX_HEALTH_ID, 100.0D), List.of(), false, 50.0F, false, false);
         helper.assertTrue(zombie.getHealth() == 50.0F, "当前血量应精确写入 50，实际 " + zombie.getHealth());
 
         // 超过上限的值钳到上限
-        EntityEditorService.apply(zombie, Map.of(), List.of(), false, 999.0F, false);
+        EntityEditorService.apply(zombie, Map.of(), List.of(), false, 999.0F, false, false);
         helper.assertTrue(zombie.getHealth() == 100.0F, "当前血量应钳到上限 100，实际 " + zombie.getHealth());
 
         // 负值表示不修改当前血量
-        EntityEditorService.apply(zombie, Map.of(), List.of(), false, -1.0F, false);
+        EntityEditorService.apply(zombie, Map.of(), List.of(), false, -1.0F, false, false);
         helper.assertTrue(zombie.getHealth() == 100.0F, "负数血量参数不应改变当前血量，实际 " + zombie.getHealth());
 
         // 写入 0
-        EntityEditorService.apply(zombie, Map.of(), List.of(), false, 0.0F, false);
+        EntityEditorService.apply(zombie, Map.of(), List.of(), false, 0.0F, false, false);
         helper.assertTrue(zombie.getHealth() == 0.0F, "当前血量应可写为 0，实际 " + zombie.getHealth());
         helper.succeed();
     }
@@ -637,7 +637,7 @@ public class SuperDebuggerGameTests {
                                 new ResourceLocation("minecraft", "diamond"), 1, 3, 5, giftTag)));
         EntityEditorData.FoxMaidSnapshot foxMaid = new EntityEditorData.FoxMaidSnapshot(
                 true, true, "小狐狸", "执火人", 192, "ALL", true, "touhou_little_maid:model_husk");
-        new SubmitEntityEditorPacket(7, attrs, effects, traits, 12, 25.0F, true, false, List.of(), null, trades,
+        new SubmitEntityEditorPacket(7, attrs, effects, traits, 12, 25.0F, true, false, false, List.of(), null, trades,
                 true, entityLoot, null, true, giftPool, "调试名", foxMaid).encode(subBuf);
         SubmitEntityEditorPacket decoded = SubmitEntityEditorPacket.decode(subBuf);
         helper.assertTrue(decoded.entityId() == 7, "Submit 包 entityId 往返");
@@ -691,7 +691,7 @@ public class SuperDebuggerGameTests {
                 5, true, List.of(), null, null, null, null,
                 new io.github.zgxhzhr.superdbg.loot.VanillaLootSnapshot(List.of()),
                 null, "调试名", new EntityEditorData.FoxMaidSnapshot(
-                        true, false, null, "主人", 64, "DAY", false, null), true);
+                        true, false, null, "主人", 64, "DAY", false, null), true, false);
         EntityEditorData snapshot = EntityEditorData.readSnapshot(snapBuf, snapBuf.readVarInt());
         helper.assertTrue(snapshot.entityId() == 9, "快照 entityId 往返");
         helper.assertTrue(!snapshot.removable(), "快照 removable=false（女仆）往返");

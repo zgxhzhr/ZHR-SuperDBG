@@ -1,5 +1,6 @@
 package io.github.zgxhzhr.superdbg.mixin;
 
+import io.github.zgxhzhr.superdbg.debug.TempDebugSwitches;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,12 +25,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * </ul>
  * 这导致 Jade 的 {@code HealthElement} 在血量超过 20 亿时计算出负数尺寸，
  * 整个 tooltip 渲染失败、生物信息完全不显示。
+ *
+ * <p><b>临时调试开关</b>：{@link TempDebugSwitches#mthCeilFix()} 关掉后不接管，
+ * 走原版实现（用于二分定位）。</p>
  */
 @Mixin(Mth.class)
 public abstract class MthCeilMixin {
 
     @Inject(method = "ceil(F)I", at = @At("HEAD"), cancellable = true)
     private static void superdbg$ceilNoOverflow(float value, CallbackInfoReturnable<Integer> cir) {
+        // 临时开关关闭：不接管，走原版实现
+        if (!TempDebugSwitches.mthCeilFix()) {
+            return;
+        }
         if (value >= (float) Integer.MAX_VALUE) {
             cir.setReturnValue(Integer.MAX_VALUE);
         } else if (value <= (float) Integer.MIN_VALUE) {

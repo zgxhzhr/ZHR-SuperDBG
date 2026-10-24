@@ -1,5 +1,6 @@
 package io.github.zgxhzhr.superdbg.mixin;
 
+import io.github.zgxhzhr.superdbg.debug.TempDebugSwitches;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,6 +24,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *   <li>{@code sanitizeValue()}：从钳制入口确保下限为 minValue、上限为 Integer.MAX_VALUE，
  *       防止属性叠加后溢出 int 范围导致崩溃</li>
  * </ul>
+ *
+ * <p><b>临时调试开关</b>：{@link TempDebugSwitches#shouldExpand(RangedAttribute)} 决定<b>逐属性</b>
+ * 是否接管——{@code attrCap=off} 时全部不接管；{@code attrCap=whitelist} 时只接管白名单属性
+ * （用于二分定位"放开哪个属性的上限会影响别的模组"）。</p>
  */
 @Mixin(value = RangedAttribute.class, priority = 2000)
 public abstract class RangedAttributeMaxMixin {
@@ -42,6 +47,10 @@ public abstract class RangedAttributeMaxMixin {
 
     @Inject(method = "getMaxValue()D", at = @At("HEAD"), cancellable = true)
     private void superdbg$forceMaxValue(CallbackInfoReturnable<Double> cir) {
+        // 临时开关：按属性逐个判定是否接管；被排除的属性读原版/模组自己的 maxValue
+        if (!TempDebugSwitches.shouldExpand((RangedAttribute) (Object) this)) {
+            return;
+        }
         cir.setReturnValue(SAFE_MAX);
     }
 
@@ -53,6 +62,10 @@ public abstract class RangedAttributeMaxMixin {
     @Inject(method = "sanitizeValue(D)D", at = @At("HEAD"), cancellable = true)
     private void superdbg$sanitizeClamp(double value, CallbackInfoReturnable<Double> cir) {
         RangedAttribute self = (RangedAttribute) (Object) this;
+        // 临时开关：按属性逐个判定是否接管；被排除的属性走原版 Mth.clamp(value, minValue, maxValue)
+        if (!TempDebugSwitches.shouldExpand(self)) {
+            return;
+        }
         double min = self.getMinValue();
         if (Double.isNaN(value) || value < min) {
             cir.setReturnValue(min);

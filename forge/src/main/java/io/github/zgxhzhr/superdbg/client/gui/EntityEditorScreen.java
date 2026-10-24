@@ -196,6 +196,8 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
     private Button giveButton;
     private Checkbox removeBox;
     private Checkbox removalGuardBox;
+    /** 持续追踪详细状态开关（服务端每 20 刻打一行详细状态日志） */
+    private Checkbox debugTrackBox;
     /** 伪创造模式开关（仅玩家目标构建；即时发送，不走主提交） */
     private Checkbox pseudoCreativeBox;
     /** 获取星之魔女魂符按钮（仅星之魔女目标构建；即时发送，不走主提交） */
@@ -677,6 +679,18 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
                 "指令/其他模组清除失效，正常伤害仍可杀死")));
         addRenderableWidget(removalGuardBox);
 
+        // 持续追踪详细状态：勾选并确认后服务端周期性把该实体详细状态打进日志。
+        // 行位按目标类型避让：玩家目标的第 2 行已被「伪创造模式」占用，追踪框下移到第 3 行；
+        // 非玩家第 2 行空着，直接用第 2 行（星之魔女魂符按钮在第 3 行，两者不会撞）。
+        int debugTrackRow = isPlayerTarget ? 3 : 2;
+        debugTrackBox = new Checkbox(leftPos + 12, topPos + CONTENT_TOP + ROW_HEIGHT * debugTrackRow + 1,
+                150, 18, Component.literal("持续追踪详细状态"), menu.getData().debugTrack());
+        debugTrackBox.setTooltip(Tooltip.create(Component.literal(
+                "勾选并点确认后，服务端每 20 刻把该实体的血量/存活/无敌帧/目标/效果/属性/数据键打进日志"
+                        + "（日志前缀 [SuperDbg·追踪]），并在关键字段变化时立刻补一行。"
+                        + "用于排查打不死的 Boss 之类的问题。")));
+        addRenderableWidget(debugTrackBox);
+
         // 伪创造模式：仅玩家目标显示；受击流程正常但生命值不掉（勾选即时发送，不进主提交）
         if (isPlayerTarget) {
             pseudoCreativeBox = new Checkbox(leftPos + 12, topPos + CONTENT_TOP + ROW_HEIGHT * 2 + 1,
@@ -935,6 +949,9 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
         if (removalGuardBox != null) {
             removalGuardBox.visible = false;
         }
+        if (debugTrackBox != null) {
+            debugTrackBox.visible = false;
+        }
         if (pseudoCreativeBox != null) {
             pseudoCreativeBox.visible = false;
         }
@@ -1183,6 +1200,9 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
         }
         if (removalGuardBox != null) {
             removalGuardBox.visible = visible;
+        }
+        if (debugTrackBox != null) {
+            debugTrackBox.visible = visible;
         }
         if (pseudoCreativeBox != null) {
             pseudoCreativeBox.visible = visible;
@@ -2393,7 +2413,8 @@ public class EntityEditorScreen extends AbstractContainerScreen<EntityEditorMenu
 
         NetworkHandler.CHANNEL.sendToServer(new SubmitEntityEditorPacket(
                 menu.getEntityId(), attrs, effects, traits, hostilityLevel,
-                health, removeBox.selected(), removalGuardBox.selected(), curiosSlots, bond,
+                health, removeBox.selected(), removalGuardBox.selected(), debugTrackBox.selected(),
+                curiosSlots, bond,
                 trades, hasLootPage, entityLoot, typeLoot, hasGiftPage, giftPool, renderName, foxMaid));
         onClose();
     }

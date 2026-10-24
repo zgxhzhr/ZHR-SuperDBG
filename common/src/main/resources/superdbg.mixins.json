@@ -36,6 +36,7 @@
         "MobTraitCapTickMixin",
         "ThirdPartyRemoverMixin",
         "ThirdPartyDespawnImmunityMixin",
+        "WinefoxDefeatDiagMixin",
         "ItemStackCountMixin",
         "ItemStackNetworkMixin",
         "EntitySetPosGuardMixin",

@@ -49,7 +49,8 @@ public class EntityEditorMenu extends AbstractContainerMenu {
                 EntityEditorService.readGiftPool(target),
                 io.github.zgxhzhr.superdbg.entity.RenderNameStore.get(target),
                 io.github.zgxhzhr.superdbg.compat.playermaid.PlayerMaidCompat.snapshot(target),
-                io.github.zgxhzhr.superdbg.entity.PseudoCreativeState.isEnabled(target));
+                io.github.zgxhzhr.superdbg.entity.PseudoCreativeState.isEnabled(target),
+                io.github.zgxhzhr.superdbg.entity.EntityDebugTracker.isTracked(target));
     }
 
     /** 客户端构造（IForgeMenuType 工厂，从 extraData 读取） */

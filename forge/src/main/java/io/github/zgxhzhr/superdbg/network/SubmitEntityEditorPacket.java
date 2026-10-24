@@ -32,6 +32,7 @@ public record SubmitEntityEditorPacket(int entityId,
                                        float health,
                                        boolean removeEntity,
                                        boolean removalGuard,
+                                       boolean debugTrack,
                                        List<EntityEditorData.CuriosSlotEntry> curiosSlots,
                                        EntityEditorData.BondSnapshot bond,
                                        List<EntityEditorData.TradeEntry> trades,
@@ -69,6 +70,7 @@ public record SubmitEntityEditorPacket(int entityId,
         buf.writeFloat(health);
         buf.writeBoolean(removeEntity);
         buf.writeBoolean(removalGuard);
+        buf.writeBoolean(debugTrack);
 
         buf.writeVarInt(curiosSlots.size());
         for (EntityEditorData.CuriosSlotEntry entry : curiosSlots) {
@@ -212,6 +214,7 @@ public record SubmitEntityEditorPacket(int entityId,
         float health = buf.readFloat();
         boolean remove = buf.readBoolean();
         boolean removalGuard = buf.readBoolean();
+        boolean debugTrack = buf.readBoolean();
 
         int curiosCount = buf.readVarInt();
         List<EntityEditorData.CuriosSlotEntry> curiosSlots = new ArrayList<>(curiosCount);
@@ -235,7 +238,7 @@ public record SubmitEntityEditorPacket(int entityId,
         String renderName = EntityEditorData.readNullableUtf(buf);
         EntityEditorData.FoxMaidSnapshot foxMaid = EntityEditorData.readFoxMaid(buf);
         return new SubmitEntityEditorPacket(id, attrs, effects, traits, hostilityLevel, health,
-                remove, removalGuard, curiosSlots, bond, trades, hasLootPage, entityLoot, typeLoot,
+                remove, removalGuard, debugTrack, curiosSlots, bond, trades, hasLootPage, entityLoot, typeLoot,
                 hasGiftPage, giftPool, renderName, foxMaid);
     }
 
@@ -287,7 +290,7 @@ public record SubmitEntityEditorPacket(int entityId,
                     targetPlayer, attrs, EntityEditorData.attrsToMap(menu.getData().attrs()));
         }
 
-        EntityEditorService.apply(target, attrs, effects, safeRemove, health, removalGuard);
+        EntityEditorService.apply(target, attrs, effects, safeRemove, health, removalGuard, debugTrack);
 
         // L2Hostility 词条/难度等级写回；未安装或目标无词条能力时内部直接跳过
         io.github.zgxhzhr.superdbg.compat.l2hostility.L2HostilityCompat.apply(target, traits, hostilityLevel);

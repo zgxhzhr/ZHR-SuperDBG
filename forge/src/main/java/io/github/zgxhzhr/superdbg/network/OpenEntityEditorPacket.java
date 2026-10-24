@@ -102,7 +102,8 @@ public record OpenEntityEditorPacket(int entityId) {
                     EntityEditorService.readGiftPool(target),
                     io.github.zgxhzhr.superdbg.entity.RenderNameStore.get(target),
                     io.github.zgxhzhr.superdbg.compat.playermaid.PlayerMaidCompat.snapshot(target),
-                    io.github.zgxhzhr.superdbg.entity.PseudoCreativeState.isEnabled(target));
+                    io.github.zgxhzhr.superdbg.entity.PseudoCreativeState.isEnabled(target),
+                    io.github.zgxhzhr.superdbg.entity.EntityDebugTracker.isTracked(target));
         });
         Constants.LOG.debug("玩家 {} 打开实体编辑器：目标 {}",
                 player.getName().getString(), target.getName().getString());

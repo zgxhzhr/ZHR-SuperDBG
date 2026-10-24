@@ -1,6 +1,7 @@
 package io.github.zgxhzhr.superdbg.init;
 
 import io.github.zgxhzhr.superdbg.Constants;
+import io.github.zgxhzhr.superdbg.debug.TempDebugSwitches;
 import io.github.zgxhzhr.superdbg.mixin.RangedAttributeAccessor;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
@@ -8,6 +9,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.Map;
 
 /**
  * 启动时把全部 {@link RangedAttribute}（含模组注册属性）的上限提升到 int 最大值。
@@ -22,13 +25,23 @@ import net.minecraftforge.registries.ForgeRegistries;
  * <p>
  * 遍历源为 {@link ForgeRegistries#ATTRIBUTES}，因此 Forge 内置属性
  * （BLOCK_REACH/ENTITY_REACH 等）以及其它模组（如 TLM 的 maid_*）注册的
- * 属性上限也会被一并放开，避免"放开上限但仅对原版生效"的表面化问题。
+ * 属性上限也会被一并放开；若只想放开部分属性，用临时开关的 whitelist 档。
+ *
+ * <p><b>临时调试开关</b>：实际放开哪些属性由
+ * {@link TempDebugSwitches#shouldExpand(RangedAttribute)} 逐属性决定
+ * （{@code attrCap=all|whitelist|off}）。放开前的原始上限通过
+ * {@link RangedAttributeAccessor#superdbg$getMaxValueField()} <b>直读字段</b>备份，
+ * 因此可以无损还原（不能走 {@code getMaxValue()}——那已被 Mixin 接管）。</p>
  */
 @Mod.EventBusSubscriber(modid = Constants.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class AttributeRangeExpander {
 
     /** 属性上限：int 最大值（2147483647） */
     public static final double EXPANDED_MAX = Integer.MAX_VALUE;
+
+    /** 一次模式切换的统计。 */
+    public record ApplyResult(int expanded, int restored) {
+    }
 
     private AttributeRangeExpander() {
     }
@@ -39,17 +52,65 @@ public final class AttributeRangeExpander {
     }
 
     /**
-     * 遍历 Forge 属性注册表，放宽所有 RangedAttribute 的上限。
-     * 抽成静态方法便于 GameTest 直接调用验证。
+     * 按当前临时开关档位放开属性上限（启动时调用一次）。
      */
     public static void expandAll() {
-        int count = 0;
+        ApplyResult result = applyCurrentMode();
+        Constants.LOG.info("属性上限处理完成：档位={}，放开 {} 个，还原 {} 个（白名单 {} 项）",
+                TempDebugSwitches.attributeCapMode(), result.expanded(), result.restored(),
+                TempDebugSwitches.whitelist());
+    }
+
+    /**
+     * 按当前档位把每个属性的上限写成"该放开/该还原"的状态，并返回统计。
+     *
+     * <p>逐属性处理，因此可以在不重启游戏的情况下切换档位：</p>
+     * <ul>
+     *   <li>{@link TempDebugSwitches#shouldExpand} 为真 → 记下原始字段值（若尚未记录）后写 int 最大值；</li>
+     *   <li>为假 → 若该属性有备份且当前字段值不是备份值，写回备份值。</li>
+     * </ul>
+     *
+     * <p>原始值一律用 {@link RangedAttributeAccessor#superdbg$getMaxValueField()} 直读，
+     * 否则会读到被 Mixin 接管后的 int 最大值，备份即失真。</p>
+     */
+    public static ApplyResult applyCurrentMode() {
+        int expanded = 0;
+        int restored = 0;
         for (Attribute attribute : ForgeRegistries.ATTRIBUTES.getValues()) {
-            if (attribute instanceof RangedAttribute ranged && ranged.getMaxValue() < EXPANDED_MAX) {
-                ((RangedAttributeAccessor) ranged).superdbg$setMaxValue(EXPANDED_MAX);
-                count++;
+            if (!(attribute instanceof RangedAttribute ranged)) {
+                continue;
+            }
+            RangedAttributeAccessor accessor = (RangedAttributeAccessor) ranged;
+            if (TempDebugSwitches.shouldExpand(ranged)) {
+                if (!TempDebugSwitches.originalAttributeMax().containsKey(ranged)) {
+                    TempDebugSwitches.recordOriginalMax(ranged, accessor.superdbg$getMaxValueField());
+                }
+                if (accessor.superdbg$getMaxValueField() != EXPANDED_MAX) {
+                    accessor.superdbg$setMaxValue(EXPANDED_MAX);
+                    expanded++;
+                }
+            } else {
+                Double original = TempDebugSwitches.originalAttributeMax().get(ranged);
+                if (original != null && accessor.superdbg$getMaxValueField() != original) {
+                    accessor.superdbg$setMaxValue(original);
+                    restored++;
+                }
             }
         }
-        Constants.LOG.info("已将 {} 个属性的上限提升至 {}", count, (int) EXPANDED_MAX);
+        return new ApplyResult(expanded, restored);
+    }
+
+    /** 档位切换后同步字段（命令用）：返回统计。 */
+    public static ApplyResult applyCurrentModeAndLog(String action) {
+        ApplyResult result = applyCurrentMode();
+        Constants.LOG.info("临时开关 attrCap={}（{}）：放开 {} 个属性上限，还原 {} 个；白名单 {}",
+                TempDebugSwitches.attributeCapMode(), action,
+                result.expanded(), result.restored(), TempDebugSwitches.whitelist());
+        return result;
+    }
+
+    /** 当前全部已备份属性的原始上限（供命令/日志展示）。 */
+    public static Map<RangedAttribute, Double> backupView() {
+        return TempDebugSwitches.originalAttributeMax();
     }
 }
